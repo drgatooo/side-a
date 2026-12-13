@@ -1,7 +1,7 @@
 import { MongoClient } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
-const dbName = process.env.MONGODB_DB || "mixtape_de_bolsillo";
+const dbName = process.env.MONGODB_DB || "SideA";
 
 if (!uri) {
   throw new Error("Please define the MONGODB_URI environment variable");
