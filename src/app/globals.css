@@ -1,26 +1,106 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #F4F1EA;
+  --surface: #FFFFFF;
+  --surface-border: #D8D3C8;
+  --foreground: #1C1B18;
+  --shadow-color: #1C1B18;
+  --shadow-offset: 4px 4px 0px var(--shadow-color);
+
+  /* Temas de Casete */
+  --cassette-classic-bg: #F4F1EA;
+  --cassette-classic-accent: #E85D3F;
+  --cassette-classic-ink: #1C1B18;
+
+  --cassette-smoke-bg: #2B2D30;
+  --cassette-smoke-accent: #76C7C0;
+  --cassette-smoke-ink: #F4F1EA;
+
+  --cassette-indie-bg: #D9C5E8;
+  --cassette-indie-accent: #1D2B53;
+  --cassette-indie-ink: #1D2B53;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --background: #161513;
+    --surface: #21201D;
+    --surface-border: #3A3832;
+    --foreground: #F4F1EA;
+    --shadow-color: #0A0A09;
+
+    --cassette-classic-bg: #26231E;
+    --cassette-classic-accent: #F06E52;
+    --cassette-classic-ink: #F4F1EA;
+
+    --cassette-smoke-bg: #1F2124;
+    --cassette-smoke-accent: #76C7C0;
+    --cassette-smoke-ink: #F4F1EA;
+
+    --cassette-indie-bg: #362B45;
+    --cassette-indie-accent: #D9C5E8;
+    --cassette-indie-ink: #EAE4F2;
+  }
+}
+
+.dark {
+  --background: #161513;
+  --surface: #21201D;
+  --surface-border: #3A3832;
+  --foreground: #F4F1EA;
+  --shadow-color: #0A0A09;
+
+  --cassette-classic-bg: #26231E;
+  --cassette-classic-accent: #F06E52;
+  --cassette-classic-ink: #F4F1EA;
+
+  --cassette-smoke-bg: #1F2124;
+  --cassette-smoke-accent: #76C7C0;
+  --cassette-smoke-ink: #F4F1EA;
+
+  --cassette-indie-bg: #362B45;
+  --cassette-indie-accent: #D9C5E8;
+  --cassette-indie-ink: #EAE4F2;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-border: var(--surface-border);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-classic-orange: var(--cassette-classic-accent);
+  --color-smoke-bg: var(--cassette-smoke-bg);
+  --color-smoke-accent: var(--cassette-smoke-accent);
+  --color-indie-bg: var(--cassette-indie-bg);
+  --color-indie-ink: var(--cassette-indie-ink);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-signature: var(--font-momo-signature), cursive;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  position: relative;
+}
+
+/* Textura sutil de grano (noise al 3% de opacidad) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+.card-brutal {
+  background-color: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-offset);
 }
