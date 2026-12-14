@@ -1,12 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import yts from "yt-search";
 import { getMixtapesCollection, Track } from "@/lib/models/mixtape";
 
 async function searchYoutube(query: string): Promise<string | null> {
+  const apiKey = process.env.YOUTUBE_API_KEY;
+  if (!apiKey) {
+    console.warn("YOUTUBE_API_KEY is not configured");
+    return null;
+  }
+
   try {
-    const result = await yts(query);
-    return result.videos?.[0]?.videoId ?? null;
-  } catch {
+    const url = new URL("https://www.googleapis.com/youtube/v3/search");
+    url.searchParams.set("part", "id");
+    url.searchParams.set("type", "video");
+    url.searchParams.set("maxResults", "1");
+    url.searchParams.set("q", query);
+    url.searchParams.set("key", apiKey);
+
+    const res = await fetch(url.toString(), { cache: "no-store" });
+    if (!res.ok) {
+      console.error("YouTube API error:", res.status, await res.text());
+      return null;
+    }
+
+    const data = (await res.json()) as {
+      items?: Array<{ id?: { videoId?: string } }>;
+    };
+    return data.items?.[0]?.id?.videoId ?? null;
+  } catch (error) {
+    console.error("YouTube search failed:", error);
     return null;
   }
 }

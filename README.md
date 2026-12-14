@@ -22,7 +22,7 @@ Cintas breves para regalar música sin prisa.
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript
 - **Estilos:** Tailwind CSS v4 (`Playfair Display`, `Inter`, `Momo Signature`, `Material Symbols`)
 - **Base de datos:** MongoDB
-- **Música y enlaces:** Deezer API (búsqueda y previews de 30s) + `yt-search` (generación de lista en YouTube)
+- **Música y enlaces:** Deezer API (búsqueda y previews de 30s) + YouTube Data API v3 (generación de lista en YouTube)
 - **Validación:** Zod
 
 ---
@@ -39,6 +39,7 @@ Cintas breves para regalar música sin prisa.
    ```env
    MONGODB_URI=mongodb+srv://...
    MONGODB_DB=sidea
+   YOUTUBE_API_KEY=tu_clave_de_youtube_data_api_v3
    # Opcional: URL de GitHub Issues para enlaces de soporte en /acerca y /privacidad
    NEXT_PUBLIC_GITHUB_REPO_URL=https://github.com/tu-usuario/mixtape_de_bolsillo/issues
    ```
