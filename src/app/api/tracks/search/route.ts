@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 interface DeezerTrack {
   id: number;
   title: string;
+  duration?: number;
   preview?: string;
   artist?: {
     name?: string;
@@ -18,6 +20,22 @@ interface DeezerSearchResponse {
 }
 
 export async function GET(request: NextRequest) {
+  const ip = getClientIp(request);
+  const { allowed, retryAfterSeconds } = checkRateLimit(
+    `search:${ip}`,
+    30,
+    60 * 1000
+  );
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Demasiadas búsquedas seguidas. Espera un momento." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(retryAfterSeconds) },
+      }
+    );
+  }
+
   const q = request.nextUrl.searchParams.get("q")?.trim();
 
   if (!q) {
@@ -47,6 +65,7 @@ export async function GET(request: NextRequest) {
       artist: track.artist?.name ?? "",
       albumCover: track.album?.cover_medium ?? track.album?.cover ?? "",
       previewUrl: track.preview ?? "",
+      duration: track.duration ?? 30,
     }));
 
     return NextResponse.json({ tracks });

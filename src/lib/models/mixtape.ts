@@ -9,6 +9,8 @@ export const trackSchema = z.object({
   albumCover: z.string().url(),
   previewUrl: z.string().url(),
   duration: z.number().int().nonnegative(),
+  isrc: z.string().trim().optional(),
+  youtubeVideoId: z.string().trim().optional(),
 });
 
 export const createMixtapeSchema = z.object({
@@ -16,6 +18,7 @@ export const createMixtapeSchema = z.object({
   sender: z.string().trim().min(1).max(80),
   recipient: z.string().trim().min(1).max(80),
   note: z.string().trim().max(280).default(""),
+  signOff: z.string().trim().max(40).default("Firmado,"),
   theme: z.string().trim().min(1).max(60),
   tracks: z.array(trackSchema).min(1).max(4),
 });
@@ -30,6 +33,7 @@ export interface MixtapeDocument {
   sender: string;
   recipient: string;
   note: string;
+  signOff?: string;
   theme: string;
   tracks: Track[];
   playsCount: number;

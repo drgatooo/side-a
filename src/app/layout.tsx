@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Momo_Signature, Playfair_Display } from "next/font/google";
-import "material-symbols/outlined.css";
+import "material-symbols/rounded.css";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,6 +22,30 @@ const momoSignature = Momo_Signature({
 export const metadata: Metadata = {
   title: "SideA",
   description: "Crea y comparte mixtapes digitales en casete.",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
+  openGraph: {
+    title: "SideA — Mixtapes digitales en casete",
+    description: "Crea, personaliza y comparte cintas musicales con dedicatoria.",
+    siteName: "SideA",
+    type: "website",
+    images: [
+      {
+        url: "/logo.png",
+        width: 512,
+        height: 512,
+        alt: "SideA",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "SideA — Mixtapes digitales en casete",
+    description: "Crea, personaliza y comparte cintas musicales con dedicatoria.",
+    images: ["/logo.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

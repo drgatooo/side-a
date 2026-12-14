@@ -1,25 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  --background: #F4F1EA;
-  --surface: #FFFFFF;
-  --surface-border: #D8D3C8;
-  --foreground: #1C1B18;
-  --shadow-color: #1C1B18;
-  --shadow-offset: 4px 4px 0px var(--shadow-color);
+  --background: #F2EDE2;
+  --surface: #FAF7F0;
+  --surface-border: #D8D1C5;
+  --foreground: #221F1A;
+  --accent: #C85A3F;
+  --accent-ink: #FAF7F0;
+  --shadow-color: #221F1A;
+  --shadow-offset: 0px 1px 2px rgba(34, 31, 26, 0.06);
 
   /* Temas de Casete */
-  --cassette-classic-bg: #F4F1EA;
-  --cassette-classic-accent: #E85D3F;
-  --cassette-classic-ink: #1C1B18;
+  --cassette-orange-bg: #F4F1EA;
+  --cassette-orange-accent: #E85D3F;
+  --cassette-orange-accent-ink: #FAF7F0;
+  --cassette-orange-ink: #1C1B18;
+  --cassette-orange-side-text: #FFFFFF;
+  --cassette-orange-side-bg: transparent;
 
   --cassette-smoke-bg: #2B2D30;
   --cassette-smoke-accent: #76C7C0;
+  --cassette-smoke-accent-ink: #161513;
   --cassette-smoke-ink: #F4F1EA;
+  --cassette-smoke-side-text: #000000;
+  --cassette-smoke-side-bg: #76C7C0;
 
-  --cassette-indie-bg: #D9C5E8;
-  --cassette-indie-accent: #1D2B53;
-  --cassette-indie-ink: #1D2B53;
+  --cassette-lilac-bg: #D9C5E8;
+  --cassette-lilac-accent: #1D2B53;
+  --cassette-lilac-accent-ink: #FAF7F0;
+  --cassette-lilac-ink: #1D2B53;
+  --cassette-lilac-side-text: #000000;
+  --cassette-lilac-side-bg: #D9C5E8;
+
+  --cassette-walkman-bg: #1C1B18;
+  --cassette-walkman-accent: #F2C94C;
+  --cassette-walkman-accent-ink: #161513;
+  --cassette-walkman-ink: #1C1B18;
+  --cassette-walkman-side-text: #FFFFFF;
+  --cassette-walkman-side-bg: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -28,19 +46,21 @@
     --surface: #21201D;
     --surface-border: #3A3832;
     --foreground: #F4F1EA;
-    --shadow-color: #0A0A09;
+    --accent: #D96045;
+    --shadow-color: #21201D;
 
-    --cassette-classic-bg: #26231E;
-    --cassette-classic-accent: #F06E52;
-    --cassette-classic-ink: #F4F1EA;
+    --cassette-orange-bg: #26231E;
+    --cassette-orange-accent: #F06E52;
+    --cassette-orange-ink: #F4F1EA;
 
     --cassette-smoke-bg: #1F2124;
     --cassette-smoke-accent: #76C7C0;
     --cassette-smoke-ink: #F4F1EA;
 
-    --cassette-indie-bg: #362B45;
-    --cassette-indie-accent: #D9C5E8;
-    --cassette-indie-ink: #EAE4F2;
+    --cassette-lilac-bg: #362B45;
+    --cassette-lilac-accent: #D9C5E8;
+    --cassette-lilac-accent-ink: #161513;
+    --cassette-lilac-ink: #EAE4F2;
   }
 }
 
@@ -49,19 +69,25 @@
   --surface: #21201D;
   --surface-border: #3A3832;
   --foreground: #F4F1EA;
+  --accent: #D96045;
   --shadow-color: #0A0A09;
 
-  --cassette-classic-bg: #26231E;
-  --cassette-classic-accent: #F06E52;
-  --cassette-classic-ink: #F4F1EA;
+  --cassette-orange-bg: #26231E;
+  --cassette-orange-accent: #F06E52;
+  --cassette-orange-ink: #F4F1EA;
 
   --cassette-smoke-bg: #1F2124;
   --cassette-smoke-accent: #76C7C0;
   --cassette-smoke-ink: #F4F1EA;
 
-  --cassette-indie-bg: #362B45;
-  --cassette-indie-accent: #D9C5E8;
-  --cassette-indie-ink: #EAE4F2;
+  --cassette-lilac-bg: #362B45;
+  --cassette-lilac-accent: #D9C5E8;
+  --cassette-lilac-accent-ink: #161513;
+  --cassette-lilac-ink: #EAE4F2;
+
+  --cassette-walkman-bg: #1C1B18;
+  --cassette-walkman-accent: #F2C94C;
+  --cassette-walkman-ink: #1C1B18;
 }
 
 @theme inline {
@@ -70,11 +96,15 @@
   --color-surface-border: var(--surface-border);
   --color-foreground: var(--foreground);
 
-  --color-classic-orange: var(--cassette-classic-accent);
+  --color-orange-bg: var(--cassette-orange-accent);
   --color-smoke-bg: var(--cassette-smoke-bg);
   --color-smoke-accent: var(--cassette-smoke-accent);
   --color-indie-bg: var(--cassette-indie-bg);
   --color-indie-ink: var(--cassette-indie-ink);
+  --color-indie-accent: var(--cassette-indie-accent);
+  --color-walkman-bg: var(--cassette-walkman-bg);
+  --color-walkman-accent: var(--cassette-walkman-accent);
+  --color-walkman-ink: var(--cassette-walkman-ink);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
@@ -99,8 +129,77 @@ body::before {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
 }
 
-.card-brutal {
+.card-brutal,
+.card-editorial {
   background-color: var(--surface);
   border: 1px solid var(--surface-border);
-  box-shadow: var(--shadow-offset);
+}
+
+.card-soft {
+  background-color: var(--surface);
+  border: 1px solid var(--surface-border);
+}
+
+@keyframes cassette-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-reel {
+  animation: cassette-spin 3.5s linear infinite;
+}
+
+.paused-reel {
+  animation-play-state: paused;
+}
+
+@keyframes editorial-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-editorial-in {
+  animation: editorial-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-editorial-in {
+    animation: none;
+  }
+}
+
+/* Scrollbars adaptados al tema (claro / oscuro) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-border) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--surface-border);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent);
 }
