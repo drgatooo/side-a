@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SideA
 
-## Getting Started
+Cintas breves para regalar música sin prisa.
 
-First, run the development server:
+**SideA** es una aplicación web editorial para armar mixtapes digitales de hasta **4 canciones**, escribir una dedicatoria manuscrita, elegir el diseño del casete y compartir un enlace único con alguien más.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+---
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Qué hace
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Límite intencional de 4 canciones:** Busca temas, pre-escucha fragmentos de 30 segundos antes de elegirlos y reordena las pistas a tu gusto.
+- **Dedicatoria personalizada:** Añade título, remitente, destinatario, nota personal (máx. 280 caracteres) y un cierre editable (*"Firmado,"* por defecto).
+- **4 diseños de casete:** *Naranja Retro*, *Humo Oscuro*, *Lila Pastel* y *Amarillo Walkman*, con acentos dinámicos en la interfaz.
+- **Reproductor con crossfade:** Reproducción continua de fragmentos de 30 segundos (vía Deezer) con transición suave de 3 segundos entre pistas y enlace directo para abrir la lista completa en YouTube.
+- **Sin cuentas ni rastreo:** Quien recibe la cinta puede guardarla en su navegador (`/guardadas`) sin registrarse.
+- **Protección básica anti-bots:** Rate limiting por IP en creación y búsqueda, campo *honeypot* y validación de `Origin` en producción.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Stack
 
-To learn more about Next.js, take a look at the following resources:
+- **Framework:** Next.js 16 (App Router) + React 19 + TypeScript
+- **Estilos:** Tailwind CSS v4 (`Playfair Display`, `Inter`, `Momo Signature`, `Material Symbols`)
+- **Base de datos:** MongoDB
+- **Música y enlaces:** Deezer API (búsqueda y previews de 30s) + `yt-search` (generación de lista en YouTube)
+- **Validación:** Zod
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Desarrollo local
 
-## Deploy on Vercel
+1. **Instala las dependencias:**
+   ```bash
+   pnpm install
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. **Configura las variables de entorno:**
+   Copia `.env.example` a `.env` y completa tu conexión a MongoDB:
+   ```env
+   MONGODB_URI=mongodb+srv://...
+   MONGODB_DB=sidea
+   # Opcional: URL de GitHub Issues para enlaces de soporte en /acerca y /privacidad
+   NEXT_PUBLIC_GITHUB_REPO_URL=https://github.com/tu-usuario/mixtape_de_bolsillo/issues
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+3. **Inicia el servidor de desarrollo:**
+   ```bash
+   pnpm dev
+   ```
+
+4. **Verifica el linter:**
+   ```bash
+   pnpm lint
+   ```
+
+---
+
+## Rutas principales
+
+- `/` — Creador de cintas
+- `/mixtape/[slug]` — Reproductor y dedicatoria
+- `/guardadas` — Colección local de cintas guardadas en el navegador
+- `/acerca` — Sobre el proyecto y cómo funciona
+- `/privacidad` — Qué datos se guardan y cómo solicitar la eliminación de una cinta
