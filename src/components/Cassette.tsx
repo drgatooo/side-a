@@ -89,7 +89,7 @@ export function Cassette({
       {!isSmall && (
         <>
           <div
-            className="pointer-events-none absolute z-20 flex gap-1 flex-col items-center justify-center px-3 text-center text-[#1C1B18]"
+            className="pointer-events-none absolute z-20 flex gap-0 flex-col items-center justify-center px-3 text-center text-[#1C1B18]"
             style={{
               left: "13%",
               right: "13%",
@@ -97,10 +97,10 @@ export function Cassette({
               height: "19%",
             }}
           >
-            <span className="font-signature w-full truncate text-base font-bold leading-tight sm:text-lg">
+            <span className="font-signature w-full truncate text-base font-bold leading-relaxed sm:text-lg">
               {title || "Sin título"}
             </span>
-            <p className="font-signature w-full truncate text-xs leading-tight opacity-80 sm:text-xs">
+            <p className="font-signature w-full truncate text-xs leading-normal opacity-80 sm:text-xs">
               Para: {recipient || "Ti"}
             </p>
           </div>

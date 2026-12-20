@@ -460,7 +460,7 @@ export function MixtapePlayer({
             </h2>
 
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-(--foreground)/55">
-              Una selección breve para escuchar sin prisa.
+              Una selección elegida con cariño.
             </p>
           </section>
 
@@ -619,17 +619,17 @@ export function MixtapePlayer({
                   />
 
                   <div className="relative pl-3 sm:pl-4">
-                    <p className="whitespace-pre-wrap break-words font-signature text-[23px] leading-[1.8] sm:text-[27px]">
+                    <p className="whitespace-pre-wrap wrap-break-word font-signature text-[23px] leading-[1.8] sm:text-[27px]">
                       {mixtape.note}
                     </p>
 
-                    <div className="mt-8 flex items-end justify-between gap-4 border-t border-[#b8a98e]/40 pt-4">
-                      <span className="font-serif text-sm italic text-[#756b5b]">
+                    <div className="mt-8 flex flex-col md:flex-row items-end justify-between gap-4 border-t border-[#b8a98e]/40 pt-4">
+                      <span className="font-serif mb-1 text-sm italic text-[#756b5b]">
                         {mixtape.signOff || "Firmado,"}
                       </span>
 
                       <span
-                        className="max-w-[60%] truncate text-right font-signature text-2xl sm:text-3xl"
+                        className="max-w-[60%] truncate leading-normal md:text-right font-signature text-xl sm:text-2xl"
                         style={{ color: accent }}
                       >
                         {mixtape.sender}
