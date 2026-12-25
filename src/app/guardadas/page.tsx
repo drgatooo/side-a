@@ -17,6 +17,9 @@ interface SavedMixtapeSummary {
   recipient: string;
   theme: CassetteTheme;
   trackCount: number;
+  hasSideB?: boolean;
+  sideBUnlockAt?: string;
+  sideBUnlocked?: boolean;
 }
 
 const VALID_THEMES: CassetteTheme[] = ["orange", "smoke", "lilac", "walkman"];
@@ -90,6 +93,9 @@ export default function SavedMixtapesPage() {
             recipient: string;
             theme: string;
             trackCount: number;
+            hasSideB?: boolean;
+            sideBUnlockAt?: string;
+            sideBUnlocked?: boolean;
           }>;
         };
 
@@ -101,6 +107,9 @@ export default function SavedMixtapesPage() {
             recipient: m.recipient,
             theme: normalizeTheme(m.theme),
             trackCount: m.trackCount,
+            hasSideB: m.hasSideB,
+            sideBUnlockAt: m.sideBUnlockAt,
+            sideBUnlocked: m.sideBUnlocked,
           })
         );
 
@@ -256,9 +265,19 @@ export default function SavedMixtapesPage() {
                 </Link>
 
                 <div className="mt-4 flex items-center justify-between border-t border-(--surface-border) pt-3">
-                  <span className="font-mono text-[11px] text-(--foreground)/50">
-                    {String(mixtape.trackCount).padStart(2, "0")} canciones
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] text-(--foreground)/50">
+                      {String(mixtape.trackCount).padStart(2, "0")} canciones
+                    </span>
+                    {mixtape.hasSideB && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-(--surface-border) px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-(--foreground)/65">
+                        <span className="material-symbols-rounded text-[11px]">
+                          {mixtape.sideBUnlocked ? "flip_camera_android" : "lock_clock"}
+                        </span>
+                        Side B
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"

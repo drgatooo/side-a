@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Binary } from "mongodb";
 import { nanoid } from "nanoid";
 import {
   createMixtapeSchema,
   getMixtapesCollection,
+  getSideBImagesCollection,
+  getVoiceNotesCollection,
+  isSideBUnlocked,
+  SideBDocument,
 } from "@/lib/models/mixtape";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
@@ -39,6 +44,7 @@ export async function GET(request: NextRequest) {
             recipient: 1,
             theme: 1,
             tracks: 1,
+            sideB: 1,
           },
         }
       )
@@ -51,6 +57,11 @@ export async function GET(request: NextRequest) {
       recipient: doc.recipient,
       theme: doc.theme,
       trackCount: Array.isArray(doc.tracks) ? doc.tracks.length : 0,
+      hasSideB: Boolean(doc.sideB),
+      sideBUnlockAt: doc.sideB?.unlockAt
+        ? new Date(doc.sideB.unlockAt).toISOString()
+        : undefined,
+      sideBUnlocked: doc.sideB ? isSideBUnlocked(doc.sideB) : false,
     }));
 
     return NextResponse.json({ mixtapes });
@@ -167,10 +178,71 @@ export async function POST(request: NextRequest) {
       })
     );
 
+    const { sideB: sideBInput, ...mixtapeFields } = parsed.data;
+    let sideBDoc: SideBDocument | undefined;
+
+    if (sideBInput) {
+      let sideBTrack = sideBInput.track;
+      if (sideBTrack && !sideBTrack.isrc) {
+        try {
+          const res = await fetch(
+            `https://api.deezer.com/track/${sideBTrack.deezerId}`,
+            { cache: "no-store" }
+          );
+          if (res.ok) {
+            const detail = (await res.json()) as { isrc?: string };
+            if (detail.isrc) {
+              sideBTrack = { ...sideBTrack, isrc: detail.isrc };
+            }
+          }
+        } catch {
+          // Ignorar fallo puntual al obtener ISRC de Side B
+        }
+      }
+
+      if (sideBInput.voiceNote) {
+        const audioBuffer = Buffer.from(sideBInput.voiceNote.dataBase64, "base64");
+        const voiceNotesCollection = await getVoiceNotesCollection();
+        await voiceNotesCollection.insertOne({
+          slug,
+          mimeType: sideBInput.voiceNote.mimeType,
+          duration: Math.round(sideBInput.voiceNote.duration * 10) / 10,
+          data: new Binary(audioBuffer),
+          createdAt: new Date(),
+        });
+      }
+
+      if (sideBInput.image) {
+        const imageBuffer = Buffer.from(sideBInput.image.dataBase64, "base64");
+        const imagesCollection = await getSideBImagesCollection();
+        await imagesCollection.insertOne({
+          slug,
+          mimeType: sideBInput.image.mimeType,
+          data: new Binary(imageBuffer),
+          createdAt: new Date(),
+        });
+      }
+
+      sideBDoc = {
+        unlockAt: new Date(sideBInput.unlockAt),
+        unlockTimezone: sideBInput.unlockTimezone,
+        note: sideBInput.note.trim() || undefined,
+        track: sideBTrack,
+        hasVoiceNote: Boolean(sideBInput.voiceNote),
+        voiceNoteDuration: sideBInput.voiceNote
+          ? Math.round(sideBInput.voiceNote.duration * 10) / 10
+          : undefined,
+        voiceNoteMimeType: sideBInput.voiceNote?.mimeType,
+        hasImage: Boolean(sideBInput.image),
+        imageMimeType: sideBInput.image?.mimeType,
+      };
+    }
+
     const doc = {
       slug,
-      ...parsed.data,
+      ...mixtapeFields,
       tracks: tracksWithIsrc,
+      ...(sideBDoc ? { sideB: sideBDoc } : {}),
       playsCount: 0,
       createdAt: new Date(),
     };

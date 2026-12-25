@@ -10,6 +10,8 @@ interface CassetteProps {
   currentTime?: string;
   isPlaying?: boolean;
   size?: "sm" | "lg";
+  side?: "A" | "B";
+  locked?: boolean;
 }
 
 const SHELL_ASSETS: Record<CassetteTheme, string> = {
@@ -58,6 +60,8 @@ export function Cassette({
   currentTime = "00:00",
   isPlaying = false,
   size = "lg",
+  side = "A",
+  locked = false,
 }: CassetteProps) {
   const isSmall = size === "sm";
 
@@ -105,7 +109,7 @@ export function Cassette({
             </p>
           </div>
 
-          {/* SIDE A */}
+          {/* SIDE A / B */}
           <div
             className="pointer-events-none absolute z-20 flex py-2 px-1 -translate-y-1/2 flex-col items-center leading-none text-[#1C1B18]"
             style={{ left: "10%", top: "52%", backgroundColor: `var(--cassette-${theme}-side-bg)`, color: `var(--cassette-${theme}-side-text)` }}
@@ -113,20 +117,30 @@ export function Cassette({
             <span className="font-mono text-[8px] font-bold tracking-widest opacity-75 sm:text-[9px]">
               SIDE
             </span>
-            <span className="font-mono text-sm font-black sm:text-lg leading-none">A</span>
+            <span className="font-mono text-sm font-black sm:text-lg leading-none">
+              {side}
+            </span>
           </div>
 
-          {/* TRKS */}
+          {/* TRKS / ESTADO */}
           <div
             className="pointer-events-none absolute z-20 flex py-2 px-1 -translate-y-1/2 flex-col items-center leading-none text-[#1C1B18]"
             style={{ right: "10%", top: "52%", backgroundColor: `var(--cassette-${theme}-side-bg)`, color: `var(--cassette-${theme}-side-text)` }}
           >
-            <span className="font-mono text-[8px] font-bold tracking-widest opacity-75 sm:text-[9px]">
-              {trackCount === 1 ? "TRACK" : "TRKS"}
-            </span>
-            <span className="font-mono text-sm font-black sm:text-lg leading-none">
-              {trackCount}
-            </span>
+            {side === "B" && locked ? (
+              <span className="material-symbols-rounded text-[18px] leading-none">
+                lock
+              </span>
+            ) : (
+              <>
+                <span className="font-mono text-[8px] font-bold tracking-widest opacity-75 sm:text-[9px]">
+                  {trackCount === 1 ? "TRACK" : "TRKS"}
+                </span>
+                <span className="font-mono text-sm font-black sm:text-lg leading-none">
+                  {trackCount}
+                </span>
+              </>
+            )}
           </div>
 
           {/* Tiempo */}

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CassetteTheme } from "@/components/Cassette";
-import { MixtapePlayer, PublicMixtape } from "@/components/MixtapePlayer";
-import { getMixtapesCollection } from "@/lib/models/mixtape";
+import { MixtapePlayer, PublicMixtape, PublicSideB } from "@/components/MixtapePlayer";
+import { getMixtapesCollection, isSideBUnlocked } from "@/lib/models/mixtape";
 
 export const instant = false;
 
@@ -82,6 +82,27 @@ export default async function MixtapePage({ params }: PageProps) {
     ? (doc.theme as CassetteTheme)
     : "orange";
 
+  let sideB: PublicSideB | undefined;
+  if (doc.sideB) {
+    const unlocked = isSideBUnlocked(doc.sideB);
+    sideB = {
+      unlockAt: new Date(doc.sideB.unlockAt).toISOString(),
+      unlockTimezone: doc.sideB.unlockTimezone,
+      unlocked,
+      hasVoiceNote: doc.sideB.hasVoiceNote,
+      voiceNoteDuration: doc.sideB.voiceNoteDuration,
+      hasImage: Boolean(doc.sideB.hasImage),
+      hasHiddenTrack: Boolean(doc.sideB.track),
+      hasNote: Boolean(doc.sideB.note),
+      ...(unlocked
+        ? {
+            note: doc.sideB.note,
+            track: doc.sideB.track,
+          }
+        : {}),
+    };
+  }
+
   const mixtape: PublicMixtape = {
     slug: doc.slug,
     title: doc.title,
@@ -91,6 +112,7 @@ export default async function MixtapePage({ params }: PageProps) {
     signOff: doc.signOff || "Firmado,",
     theme,
     tracks: doc.tracks,
+    sideB,
     playsCount: doc.playsCount,
   };
 

@@ -7,6 +7,7 @@ import { AppFooter } from "@/components/AppFooter";
 import { AppHeader } from "@/components/AppHeader";
 import { Cassette, CassetteTheme } from "@/components/Cassette";
 import { Button } from "@/components/ui/Button";
+import { formatUnlockDate } from "@/lib/timezone";
 
 export interface PublicTrack {
   deezerId: number;
@@ -15,6 +16,19 @@ export interface PublicTrack {
   albumCover: string;
   previewUrl: string;
   duration: number;
+}
+
+export interface PublicSideB {
+  unlockAt: string;
+  unlockTimezone: string;
+  unlocked: boolean;
+  hasVoiceNote: boolean;
+  voiceNoteDuration?: number;
+  hasImage: boolean;
+  hasHiddenTrack: boolean;
+  hasNote: boolean;
+  note?: string;
+  track?: PublicTrack;
 }
 
 export interface PublicMixtape {
@@ -26,7 +40,23 @@ export interface PublicMixtape {
   signOff?: string;
   theme: CassetteTheme;
   tracks: PublicTrack[];
+  sideB?: PublicSideB;
   playsCount: number;
+}
+
+function formatCountdown(targetIso: string, nowMs: number): string {
+  const diff = Math.max(0, new Date(targetIso).getTime() - nowMs);
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+
+  const hh = String(hours).padStart(2, "0");
+  const mm = String(mins).padStart(2, "0");
+  const ss = String(secs).padStart(2, "0");
+
+  return days > 0 ? `${days}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`;
 }
 
 const SAVED_STORAGE_KEY = "sidea_saved_mixtapes";
@@ -60,6 +90,121 @@ export function MixtapePlayer({
   const [isSaved, setIsSaved] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const [saveError, setSaveError] = useState(false);
+
+  // Side B state
+  const voiceAudioRef = useRef<HTMLAudioElement>(null);
+  const hiddenTrackAudioRef = useRef<HTMLAudioElement>(null);
+  const [activeSide, setActiveSide] = useState<"A" | "B">("A");
+  const [sideBState, setSideBState] = useState<PublicSideB | undefined>(
+    mixtape.sideB
+  );
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [isFetchingSideB, setIsFetchingSideB] = useState(false);
+  const [isVoicePlaying, setIsVoicePlaying] = useState(false);
+  const [voiceCurrentTime, setVoiceCurrentTime] = useState(0);
+  const [voiceDuration, setVoiceDuration] = useState(
+    mixtape.sideB?.voiceNoteDuration || 15
+  );
+  const [isHiddenPlaying, setIsHiddenPlaying] = useState(false);
+  const [hiddenCurrentTime, setHiddenCurrentTime] = useState(0);
+  const [hiddenDuration, setHiddenDuration] = useState(
+    mixtape.sideB?.track?.duration || 30
+  );
+
+  // Live countdown for locked Side B
+  useEffect(() => {
+    if (!sideBState || sideBState.unlocked) return;
+
+    const targetMs = new Date(sideBState.unlockAt).getTime();
+    let unlockedTriggered = false;
+
+    const tick = async () => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= targetMs && !unlockedTriggered) {
+        unlockedTriggered = true;
+        setIsFetchingSideB(true);
+        try {
+          const res = await fetch(`/api/mixtapes/${mixtape.slug}/side-b`, {
+            cache: "no-store",
+          });
+          if (res.ok) {
+            const fresh = (await res.json()) as PublicSideB;
+            setSideBState(fresh);
+            if (fresh.voiceNoteDuration) {
+              setVoiceDuration(fresh.voiceNoteDuration);
+            }
+            if (fresh.track?.duration) {
+              setHiddenDuration(fresh.track.duration);
+            }
+          }
+        } catch {
+          // Silently retry on next page load if offline
+        } finally {
+          setIsFetchingSideB(false);
+        }
+      }
+    };
+
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [sideBState, mixtape.slug]);
+
+  const stopSideBAudio = () => {
+    if (voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
+    }
+    if (hiddenTrackAudioRef.current) {
+      hiddenTrackAudioRef.current.pause();
+    }
+    setIsVoicePlaying(false);
+    setIsHiddenPlaying(false);
+  };
+
+  const stopSideAAudio = () => {
+    for (const audio of [audioARef.current, audioBRef.current]) {
+      if (audio) audio.pause();
+    }
+    setIsPlaying(false);
+  };
+
+  const handleToggleSide = () => {
+    if (!sideBState) return;
+    if (activeSide === "A") {
+      stopSideAAudio();
+      setActiveSide("B");
+    } else {
+      stopSideBAudio();
+      setActiveSide("A");
+    }
+  };
+
+  const toggleVoicePlay = () => {
+    const audio = voiceAudioRef.current;
+    if (!audio) return;
+    if (isVoicePlaying) {
+      audio.pause();
+    } else {
+      stopSideAAudio();
+      if (hiddenTrackAudioRef.current) hiddenTrackAudioRef.current.pause();
+      setIsHiddenPlaying(false);
+      audio.play().catch(() => setIsVoicePlaying(false));
+    }
+  };
+
+  const toggleHiddenTrackPlay = () => {
+    const audio = hiddenTrackAudioRef.current;
+    if (!audio) return;
+    if (isHiddenPlaying) {
+      audio.pause();
+    } else {
+      stopSideAAudio();
+      if (voiceAudioRef.current) voiceAudioRef.current.pause();
+      setIsVoicePlaying(false);
+      audio.play().catch(() => setIsHiddenPlaying(false));
+    }
+  };
 
   const activeTrack = mixtape.tracks[currentIndex] ?? null;
   const hasTracks = mixtape.tracks.length > 0;
@@ -473,17 +618,86 @@ export function MixtapePlayer({
             >
               <div className="w-full max-w-[510px]">
                 <div className="card-soft relative rounded-2xl p-3 sm:p-5">
-                  <Cassette
-                    theme={mixtape.theme}
-                    title={mixtape.title}
-                    recipient={mixtape.recipient}
-                    trackCount={mixtape.tracks.length}
-                    currentTime={`${formatSeconds(currentTime)} / ${formatSeconds(duration)}`}
-                    isPlaying={isPlaying}
-                    size="lg"
-                  />
+                  <div className="flip-scene">
+                    <div
+                      className={`flip-card ${
+                        activeSide === "B" ? "is-flipped" : ""
+                      }`}
+                    >
+                      <div className="flip-face">
+                        <Cassette
+                          theme={mixtape.theme}
+                          title={mixtape.title}
+                          recipient={mixtape.recipient}
+                          trackCount={mixtape.tracks.length}
+                          currentTime={`${formatSeconds(currentTime)} / ${formatSeconds(duration)}`}
+                          isPlaying={isPlaying && activeSide === "A"}
+                          size="lg"
+                          side="A"
+                        />
+                      </div>
 
-                  {/* REPRODUCTOR */}
+                      {sideBState && (
+                        <div className="flip-face flip-face-back">
+                          <Cassette
+                            theme={mixtape.theme}
+                            title={
+                              sideBState.unlocked
+                                ? "Side B"
+                                : "Aún sellado"
+                            }
+                            recipient={mixtape.recipient}
+                            trackCount={
+                              (sideBState.hasHiddenTrack ? 1 : 0) +
+                              (sideBState.hasVoiceNote ? 1 : 0)
+                            }
+                            currentTime={
+                              sideBState.unlocked
+                                ? isVoicePlaying
+                                  ? `${formatSeconds(voiceCurrentTime)} / ${formatSeconds(voiceDuration)}`
+                                  : isHiddenPlaying
+                                    ? `${formatSeconds(hiddenCurrentTime)} / ${formatSeconds(hiddenDuration)}`
+                                    : "SIDE B"
+                                : "LOCKED"
+                            }
+                            isPlaying={
+                              activeSide === "B" &&
+                              (isVoicePlaying || isHiddenPlaying)
+                            }
+                            size="lg"
+                            side="B"
+                            locked={!sideBState.unlocked}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {sideBState && (
+                    <div className="mt-3 flex justify-center">
+                      <button
+                        type="button"
+                        onClick={handleToggleSide}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-(--surface-border) bg-(--background)/60 px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-(--foreground)/80 transition-colors hover:border-(--foreground) hover:text-(--foreground)"
+                      >
+                        <span className="material-symbols-rounded text-[16px]">
+                          {activeSide === "A"
+                            ? sideBState.unlocked
+                              ? "flip_camera_android"
+                              : "lock_clock"
+                            : "undo"}
+                        </span>
+                        {activeSide === "A"
+                          ? sideBState.unlocked
+                            ? "Voltear a Side B"
+                            : "Ver Side B (sellado)"
+                          : "Volver a Side A"}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* REPRODUCTOR SIDE A / SIDE B */}
+                  {activeSide === "A" ? (
                   <div className="mt-4 flex flex-col border-t border-(--surface-border) px-1 pt-4">
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
@@ -587,6 +801,189 @@ export function MixtapePlayer({
                       YouTube.
                     </p>
                   </div>
+                  ) : sideBState ? (
+                    <div className="mt-4 flex flex-col gap-3 border-t border-(--surface-border) px-1 pt-4">
+                      {!sideBState.unlocked ? (
+                        <div className="rounded-xl border border-dashed border-(--surface-border) bg-(--background)/40 px-4 py-6 text-center">
+                          <span className="material-symbols-rounded text-3xl text-(--foreground)/45">
+                            lock_clock
+                          </span>
+                          <p className="mt-2 font-serif text-lg font-bold text-(--foreground)">
+                            Side B está sellado
+                          </p>
+                          <p className="mt-1 text-xs text-(--foreground)/60">
+                            Se abrirá el{" "}
+                            <span className="font-semibold text-(--foreground)">
+                              {formatUnlockDate(
+                                sideBState.unlockAt,
+                                sideBState.unlockTimezone
+                              )}
+                            </span>
+                          </p>
+                          {nowMs !== null && (
+                            <p
+                              className="mt-4 font-mono text-2xl font-bold tracking-wider tabular-nums"
+                              style={{ color: accent }}
+                            >
+                              {isFetchingSideB
+                                ? "Abriendo..."
+                                : formatCountdown(sideBState.unlockAt, nowMs)}
+                            </p>
+                          )}
+                          <p className="mt-3 text-[11px] text-(--foreground)/45">
+                            Mientras tanto, puedes volver a Side A y disfrutar
+                            la cinta.
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          {sideBState.hasVoiceNote && (
+                            <div className="rounded-xl border border-(--surface-border) bg-(--background)/50 p-3">
+                              <audio
+                                ref={voiceAudioRef}
+                                src={`/api/mixtapes/${mixtape.slug}/voice-note`}
+                                preload="metadata"
+                                onLoadedMetadata={(e) => {
+                                  const d = e.currentTarget.duration;
+                                  if (Number.isFinite(d) && d > 0) {
+                                    setVoiceDuration(d);
+                                  }
+                                }}
+                                onTimeUpdate={(e) =>
+                                  setVoiceCurrentTime(e.currentTarget.currentTime)
+                                }
+                                onPlay={() => setIsVoicePlaying(true)}
+                                onPause={() => setIsVoicePlaying(false)}
+                                onEnded={() => {
+                                  setIsVoicePlaying(false);
+                                  setVoiceCurrentTime(0);
+                                }}
+                              />
+                              <div className="flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={toggleVoicePlay}
+                                  aria-label={
+                                    isVoicePlaying
+                                      ? "Pausar nota de voz"
+                                      : "Reproducir nota de voz"
+                                  }
+                                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--foreground) text-(--background) transition-transform hover:scale-105"
+                                >
+                                  <span className="material-symbols-rounded text-[22px]">
+                                    {isVoicePlaying ? "pause" : "mic"}
+                                  </span>
+                                </button>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-bold text-(--foreground)">
+                                    Nota de voz de {mixtape.sender}
+                                  </p>
+                                  <p className="font-mono text-[10px] tabular-nums text-(--foreground)/55">
+                                    {formatSeconds(voiceCurrentTime)} /{" "}
+                                    {formatSeconds(voiceDuration)}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-(--surface-border)">
+                                <div
+                                  className="h-full transition-all duration-150"
+                                  style={{
+                                    width: `${
+                                      voiceDuration > 0
+                                        ? Math.min(
+                                            (voiceCurrentTime / voiceDuration) *
+                                              100,
+                                            100
+                                          )
+                                        : 0
+                                    }%`,
+                                    backgroundColor: accent,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {sideBState.track && (
+                            <div className="rounded-xl border border-(--surface-border) bg-(--background)/50 p-3">
+                              <audio
+                                ref={hiddenTrackAudioRef}
+                                src={`/api/tracks/${sideBState.track.deezerId}/preview`}
+                                preload="metadata"
+                                onLoadedMetadata={(e) => {
+                                  const d = e.currentTarget.duration;
+                                  if (Number.isFinite(d) && d > 0) {
+                                    setHiddenDuration(d);
+                                  }
+                                }}
+                                onTimeUpdate={(e) =>
+                                  setHiddenCurrentTime(
+                                    e.currentTarget.currentTime
+                                  )
+                                }
+                                onPlay={() => setIsHiddenPlaying(true)}
+                                onPause={() => setIsHiddenPlaying(false)}
+                                onEnded={() => {
+                                  setIsHiddenPlaying(false);
+                                  setHiddenCurrentTime(0);
+                                }}
+                              />
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={sideBState.track.albumCover}
+                                  alt={sideBState.track.title}
+                                  className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-mono text-[9px] uppercase tracking-widest text-(--foreground)/50">
+                                    Pista oculta
+                                  </p>
+                                  <p className="truncate text-sm font-bold text-(--foreground)">
+                                    {sideBState.track.title}
+                                  </p>
+                                  <p className="truncate text-xs text-(--foreground)/55">
+                                    {sideBState.track.artist}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={toggleHiddenTrackPlay}
+                                  aria-label={
+                                    isHiddenPlaying
+                                      ? "Pausar pista oculta"
+                                      : "Reproducir pista oculta"
+                                  }
+                                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-(--foreground) text-(--background) transition-transform hover:scale-105"
+                                >
+                                  <span className="material-symbols-rounded text-[22px]">
+                                    {isHiddenPlaying ? "pause" : "play_arrow"}
+                                  </span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {!sideBState.hasVoiceNote &&
+                            !sideBState.track &&
+                            !sideBState.hasImage && (
+                              <p className="py-3 text-center text-xs text-(--foreground)/60">
+                                Side B contiene una posdata secreta en la nota
+                                de al lado.
+                              </p>
+                            )}
+
+                          {!sideBState.hasVoiceNote &&
+                            !sideBState.track &&
+                            sideBState.hasImage && (
+                              <p className="py-3 text-center text-xs text-(--foreground)/60">
+                                Side B incluye un recuerdo guardado en la
+                                columna de al lado.
+                              </p>
+                            )}
+                        </>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </section>
@@ -596,8 +993,64 @@ export function MixtapePlayer({
               className="animate-editorial-in flex min-w-0 flex-col"
               style={{ animationDelay: "180ms" }}
             >
+              {/* FOTO SECRETA (SIDE B DESBLOQUEADO) */}
+              {activeSide === "B" && sideBState?.unlocked && sideBState.hasImage && (
+                <figure className="relative mx-auto mb-8 mt-2 w-full max-w-[340px] rotate-[-1.2deg] border border-[#e5d9c3] bg-[#faf6ee] p-3 pb-5 shadow-[4px_5px_0_rgba(50,40,25,0.12)] transition-transform duration-300 hover:rotate-0">
+                  <div
+                    aria-hidden="true"
+                    className="absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[2deg] border-x border-white/30 bg-[#d9c79e]/75 shadow-sm"
+                  />
+                  <div className="overflow-hidden rounded-sm bg-[#e7e1d5]">
+                    <img
+                      src={`/api/mixtapes/${mixtape.slug}/side-b-image`}
+                      alt="Foto secreta del Side B"
+                      className="max-h-[320px] w-full object-cover"
+                    />
+                  </div>
+                  <figcaption className="mt-3 text-center font-signature text-sm text-[#5f5546]">
+                    Guardado para hoy
+                  </figcaption>
+                </figure>
+              )}
+
               {/* DEDICATORIA */}
-              {mixtape.note && (
+              {activeSide === "B" && sideBState?.unlocked && sideBState.note ? (
+                <article
+                  className="relative mb-10 mt-2 rotate-[0.4deg] border border-[#d8cfb8] bg-[#f4ebd8] px-7 pb-7 pt-10 text-[#383126] shadow-[4px_5px_0_rgba(50,40,25,0.12)] transition-transform duration-300 hover:rotate-0 sm:px-9 sm:pb-9"
+                  style={{
+                    backgroundImage:
+                      "repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(142, 119, 83, 0.15) 32px)",
+                    backgroundPosition: "0 9px",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute -top-3 left-1/2 flex h-7 -translate-x-1/2 rotate-[1deg] items-center border-x border-white/30 bg-[#cbb68e]/85 px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-[#383126] shadow-sm"
+                  >
+                    SIDE B · POSDATA
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-5 top-0 border-l border-[#d99d8e]/40 sm:left-7"
+                  />
+                  <div className="relative pl-3 sm:pl-4">
+                    <p className="whitespace-pre-wrap wrap-break-word font-signature text-[23px] leading-[1.8] sm:text-[27px]">
+                      {sideBState.note}
+                    </p>
+                    <div className="mt-8 flex flex-col items-end justify-between gap-4 border-t border-[#b8a98e]/40 pt-4 md:flex-row">
+                      <span className="mb-1 font-serif text-sm italic text-[#756b5b]">
+                        Con cariño,
+                      </span>
+                      <span
+                        className="max-w-[60%] truncate font-signature text-xl leading-normal sm:text-2xl md:text-right"
+                        style={{ color: accent }}
+                      >
+                        {mixtape.sender}
+                      </span>
+                    </div>
+                  </div>
+                </article>
+              ) : mixtape.note && (
                 <article
                   className="relative mb-10 mt-2 rotate-[-0.4deg] border border-[#e5d9c3] bg-[#fbf4e5] px-7 pb-7 pt-10 text-[#383126] shadow-[4px_5px_0_rgba(50,40,25,0.12)] transition-transform duration-300 hover:rotate-0 sm:px-9 sm:pb-9"
                   style={{
